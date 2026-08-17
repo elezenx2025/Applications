@@ -1,0 +1,532 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// Master Data Tables for Dynamic Field Management
+
+model MasterField {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  displayName String
+  type        String   // 'dropdown', 'text', 'number', 'date', 'boolean', 'multiselect'
+  category    String   // 'customer', 'agent', 'policy', 'claim', 'training', 'report'
+  isRequired  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  description String?
+  validation  String?  // JSON string for validation rules
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  options     FieldOption[]
+  values      FieldValue[]
+  
+  @@map("master_fields")
+}
+
+model FieldOption {
+  id        String     @id @default(cuid())
+  fieldId   String
+  value     String
+  label     String
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  
+  field     MasterField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  
+  @@map("field_options")
+}
+
+model FieldValue {
+  id        String   @id @default(cuid())
+  fieldId   String
+  recordId  String   // ID of the record this value belongs to
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  field     MasterField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  
+  @@map("field_values")
+}
+
+// Country, State, City, Pincode Master Data
+model Country {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique
+  phoneCode String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  states    State[]
+  
+  @@map("countries")
+}
+
+model State {
+  id        String   @id @default(cuid())
+  countryId String
+  name      String
+  code      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  cities    City[]
+  
+  @@unique([countryId, name])
+  @@map("states")
+}
+
+model City {
+  id        String   @id @default(cuid())
+  stateId   String
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  state     State @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  pincodes  Pincode[]
+  
+  @@unique([stateId, name])
+  @@map("cities")
+}
+
+model Pincode {
+  id        String   @id @default(cuid())
+  cityId    String
+  code      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  city      City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  
+  @@unique([cityId, code])
+  @@map("pincodes")
+}
+
+// Business Master Data
+model AgentType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("agent_types")
+}
+
+model PolicyType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  category    String   // 'life', 'health', 'motor', 'general'
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("policy_types")
+}
+
+model UserType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("user_types")
+}
+
+model Region {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("regions")
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("departments")
+}
+
+model Status {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  category    String   // 'customer', 'agent', 'policy', 'claim', 'training'
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("statuses")
+}
+
+model Priority {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  level       Int      // 1-5 priority level
+  color       String?  // Hex color code
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("priorities")
+}
+
+model TrainingModule {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  duration    Int      // in minutes
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  topics      TrainingTopic[]
+  
+  @@map("training_modules")
+}
+
+model TrainingTopic {
+  id        String   @id @default(cuid())
+  moduleId  String
+  name      String
+  duration  Int      // in minutes
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  module    TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  
+  @@unique([moduleId, name])
+  @@map("training_topics")
+}
+
+model ExamType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  duration    Int      // in minutes
+  totalMarks  Int
+  passingMarks Int
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("exam_types")
+}
+
+// System Configuration
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  type      String   // 'string', 'number', 'boolean', 'json'
+  category  String   // 'general', 'email', 'sms', 'notification'
+  description String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("system_config")
+}
+
+// ================== INSURANCE CRM BUSINESS MODELS ==================
+
+// Users / Agents / Employees
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  password    String
+  name        String
+  role        String   // 'admin', 'manager', 'agent', 'employee'
+  phone       String?
+  department  String?
+  region      String?
+  isActive    Boolean  @default(true)
+  lastLogin   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  leads       Lead[]
+  policies    Policy[]
+  
+  @@map("users")
+}
+
+// Customers (Individual & Corporate)
+model Customer {
+  id            String   @id @default(cuid())
+  customerType  String   // 'individual', 'corporate'
+  customerCode  String   @unique
+  
+  // Individual Fields
+  firstName     String?
+  lastName      String?
+  dateOfBirth   DateTime?
+  gender        String?
+  
+  // Corporate Fields
+  companyName   String?
+  gstNumber     String?
+  panNumber     String?
+  
+  // Common Fields
+  email         String
+  phone         String
+  alternatePhone String?
+  address       String
+  city          String
+  state         String
+  pincode       String
+  country       String   @default("India")
+  
+  // Business Fields
+  status        String   @default("active") // 'active', 'inactive', 'blocked'
+  segment       String?  // 'premium', 'standard', 'basic'
+  assignedAgent String?
+  
+  // Metadata
+  totalPolicies Int      @default(0)
+  totalPremium  Float    @default(0)
+  lastPolicyDate DateTime?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  leads         Lead[]
+  policies      Policy[]
+  claims        Claim[]
+  
+  @@map("customers")
+}
+
+// Leads Management
+model Lead {
+  id            String   @id @default(cuid())
+  leadCode      String   @unique
+  customerId    String?
+  
+  // Lead Information
+  name          String
+  email         String
+  phone         String
+  customerType  String   // 'individual', 'corporate'
+  
+  // Insurance Details
+  insuranceType String   // 'health', 'motor', 'life', 'fire', 'marine'
+  productInterest String?
+  
+  // Lead Management
+  status        String   @default("new") // 'new', 'contacted', 'qualified', 'proposal', 'won', 'lost'
+  priority      String   @default("medium") // 'high', 'medium', 'low'
+  source        String   // 'website', 'referral', 'cold-call', 'social-media', 'advertisement'
+  
+  assignedTo    String?
+  expectedValue Float?
+  closureDate   DateTime?
+  
+  // Additional Info
+  notes         String?
+  followUpDate  DateTime?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  agent         User?     @relation(fields: [assignedTo], references: [id])
+  
+  @@map("leads")
+}
+
+// Policies (All Insurance Types)
+model Policy {
+  id              String   @id @default(cuid())
+  policyNumber    String   @unique
+  customerId      String
+  
+  // Policy Basic Info
+  insuranceType   String   // 'health', 'motor', 'life', 'fire', 'marine'
+  policyType      String   // 'individual', 'group', 'corporate'
+  productName     String
+  insurerName     String
+  
+  // Financial Details
+  sumInsured      Float
+  premiumAmount   Float
+  gst             Float
+  totalPremium    Float
+  paymentMode     String   // 'annual', 'semi-annual', 'quarterly', 'monthly'
+  
+  // Dates
+  issueDate       DateTime
+  startDate       DateTime
+  endDate         DateTime
+  renewalDate     DateTime
+  lastPaidDate    DateTime?
+  nextDueDate     DateTime?
+  
+  // Status
+  status          String   @default("active") // 'active', 'expired', 'cancelled', 'lapsed', 'pending'
+  paymentStatus   String   @default("paid") // 'paid', 'pending', 'overdue'
+  
+  // Health Insurance Specific
+  familySize      Int?
+  coverageType    String?  // 'self', 'family', 'parents'
+  
+  // Motor Insurance Specific
+  vehicleNumber   String?
+  vehicleMake     String?
+  vehicleModel    String?
+  vehicleYear     Int?
+  idv             Float?
+  ncb             Float?   // No Claim Bonus percentage
+  
+  // Life Insurance Specific
+  planType        String?  // 'term', 'endowment', 'ulip', 'whole-life'
+  maturityAmount  Float?
+  maturityDate    DateTime?
+  nominees        String?  // JSON string
+  
+  // Fire Insurance Specific
+  propertyType    String?
+  propertyValue   Float?
+  propertyAddress String?
+  riskClass       String?
+  
+  // Marine Insurance Specific
+  shipmentType    String?
+  voyageFrom      String?
+  voyageTo        String?
+  cargoValue      Float?
+  
+  // Agent & Commission
+  agentId         String?
+  commissionRate  Float?
+  commissionPaid  Boolean  @default(false)
+  
+  // Additional
+  documents       String?  // JSON array of document URLs
+  remarks         String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  customer        Customer @relation(fields: [customerId], references: [id])
+  agent           User?    @relation(fields: [agentId], references: [id])
+  claims          Claim[]
+  premiums        Premium[]
+  
+  @@index([customerId])
+  @@index([insuranceType])
+  @@index([status])
+  @@index([renewalDate])
+  @@map("policies")
+}
+
+// Premium Payments
+model Premium {
+  id              String   @id @default(cuid())
+  policyId        String
+  receiptNumber   String   @unique
+  
+  // Payment Details
+  dueDate         DateTime
+  paidDate        DateTime?
+  amount          Float
+  gst             Float
+  totalAmount     Float
+  
+  // Payment Info
+  paymentMethod   String?  // 'cash', 'cheque', 'card', 'upi', 'netbanking'
+  paymentRef      String?
+  status          String   @default("pending") // 'pending', 'paid', 'overdue', 'waived'
+  
+  // Additional
+  remarks         String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  policy          Policy   @relation(fields: [policyId], references: [id])
+  
+  @@index([policyId])
+  @@index([status])
+  @@map("premiums")
+}
+
+// Claims Management
+model Claim {
+  id              String   @id @default(cuid())
+  claimNumber     String   @unique
+  policyId        String
+  customerId      String
+  
+  // Claim Details
+  claimType       String   // 'health', 'motor', 'life', 'fire', 'marine'
+  incidentDate    DateTime
+  reportedDate    DateTime
+  claimAmount     Float
+  approvedAmount  Float?
+  
+  // Status
+  status          String   @default("submitted") // 'submitted', 'under-review', 'approved', 'rejected', 'settled'
+  
+  // Details
+  description     String
+  documents       String?  // JSON array
+  
+  // Settlement
+  settlementDate  DateTime?
+  settlementMode  String?
+  remarks         String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  policy          Policy   @relation(fields: [policyId], references: [id])
+  customer        Customer @relation(fields: [customerId], references: [id])
+  
+  @@index([policyId])
+  @@index([status])
+  @@map("claims")
+}
+
